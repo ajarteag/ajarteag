@@ -1,0 +1,34 @@
+name: Apply GitHub Bio
+
+# Phase 2 of the presence-sync platform (see ajarteag/capitalism, automation/).
+# When a reviewed presence-sync PR that includes bio.txt merges to main, this
+# applies the bio to the GitHub account. Inert until bio.txt exists and
+# PROFILE_BIO_TOKEN (fine-grained PAT, Account -> Profile: write, NO repo
+# access) is set.
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - bio.txt
+
+permissions:
+  contents: read
+
+jobs:
+  apply-bio:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Patch account bio
+        env:
+          GH_TOKEN: ${{ secrets.PROFILE_BIO_TOKEN }}
+        run: |
+          bio="$(cat bio.txt)"
+          if [ "${#bio}" -gt 160 ] || [ -z "$bio" ]; then
+            echo "bio.txt must be a single non-empty line of at most 160 characters" >&2
+            exit 1
+          fi
+          gh api -X PATCH /user -f bio="$bio"

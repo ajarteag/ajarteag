@@ -1,0 +1,59 @@
+name: Presence Sync
+
+# Turns a `presence-sync` issue (opened by ajarteag/capitalism's
+# github-profile-sync workflow) into a reviewable PR that regenerates
+# README.md from the presence content embedded in the issue body.
+#
+# Guards: only owner-authored issues carrying the presence-sync label act —
+# this is a public repo, so anyone can open issues.
+# Auth: CLAUDE_CODE_OAUTH_TOKEN (Claude subscription) + the Claude GitHub App.
+# The agent never merges; a human reviews every PR.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
+jobs:
+  sync:
+    if: contains(github.event.issue.labels.*.name, 'presence-sync') && github.event.issue.user.login == 'ajarteag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Regenerate profile README via Claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: '--allowedTools Bash,Read,Write,Edit,Glob,Grep --max-turns 40'
+          prompt: |
+            You are handling presence-sync issue #${{ github.event.issue.number }} in
+            ajarteag/ajarteag. Follow CLAUDE.md exactly — especially the hard rules
+            (use only issue-body content, never invent facts, regenerate in full,
+            never merge).
+
+            1. Read CLAUDE.md for the README template and rules.
+            2. Fetch the issue body:
+               `gh issue view ${{ github.event.issue.number }} --json body -q .body`
+            3. Extract the presence content (the fenced block containing
+               profile/presence.md) and regenerate README.md per the CLAUDE.md
+               template. Apply the Phase 2 rule as written in CLAUDE.md.
+            4. Commit to the fixed branch `presence-sync` (create or reset it from
+               origin/main: `git checkout -B presence-sync origin/main`), then
+               `git push --force origin presence-sync`.
+            5. Open a PR presence-sync -> main titled after the issue title, with a
+               body that starts with "Closes #${{ github.event.issue.number }}" and
+               summarizes what changed. If a PR from `presence-sync` is already open,
+               update its title/body instead of opening a new one.
+            6. Comment on issue #${{ github.event.issue.number }} with a link to the
+               PR. Do not merge anything.
+        env:
+          GH_TOKEN: ${{ github.token }}
