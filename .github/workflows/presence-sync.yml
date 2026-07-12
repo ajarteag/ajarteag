@@ -46,14 +46,21 @@ jobs:
             3. Extract the presence content (the fenced block containing
                profile/presence.md) and regenerate README.md per the CLAUDE.md
                template. Apply the Phase 2 rule as written in CLAUDE.md.
-            4. Commit to the fixed branch `presence-sync` (create or reset it from
-               origin/main: `git checkout -B presence-sync origin/main`), then
+            4. If the regenerated files are identical to what is already on
+               origin/main (a no-op sync), do NOT push a branch or open a PR.
+               Instead comment on issue #${{ github.event.issue.number }}
+               explaining the no-op, then close it:
+               `gh issue close ${{ github.event.issue.number }}`. Verify the
+               issue is actually closed before finishing. Stop here.
+            5. Otherwise commit to the fixed branch `presence-sync` (create or
+               reset it from origin/main:
+               `git checkout -B presence-sync origin/main`), then
                `git push --force origin presence-sync`.
-            5. Open a PR presence-sync -> main titled after the issue title, with a
+            6. Open a PR presence-sync -> main titled after the issue title, with a
                body that starts with "Closes #${{ github.event.issue.number }}" and
                summarizes what changed. If a PR from `presence-sync` is already open,
                update its title/body instead of opening a new one.
-            6. Comment on issue #${{ github.event.issue.number }} with a link to the
+            7. Comment on issue #${{ github.event.issue.number }} with a link to the
                PR. Do not merge anything.
         env:
           GH_TOKEN: ${{ github.token }}
